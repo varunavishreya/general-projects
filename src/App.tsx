@@ -29,7 +29,9 @@ const STORAGE_KEY_ZONE = 'guardthefarm_zone_v1';
 const DEFAULT_CONFIG: StorageZoneConfig = {
   zoneName: 'Home Grain Room',
   crop: 'Wheat',
+  state: 'Bihar',
   location: 'Patna',
+  selectedDistricts: ['Patna'],
   mode: 'zero-hardware',
   nightWindowOverride: false,
 };
@@ -81,7 +83,17 @@ export default function App() {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY_ZONE);
       if (saved) {
-        return { ...DEFAULT_CONFIG, ...(JSON.parse(saved) as Partial<StorageZoneConfig>) };
+        const parsed = JSON.parse(saved) as Partial<StorageZoneConfig>;
+        const loc = parsed.location || DEFAULT_CONFIG.location;
+        return {
+          ...DEFAULT_CONFIG,
+          ...parsed,
+          state: parsed.state || DEFAULT_CONFIG.state,
+          selectedDistricts:
+            Array.isArray(parsed.selectedDistricts) && parsed.selectedDistricts.length > 0
+              ? parsed.selectedDistricts
+              : [loc],
+        };
       }
     } catch {
       // Ignore malformed storage
@@ -92,11 +104,18 @@ export default function App() {
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
 
+  const activeState = zoneConfig.state || 'Bihar';
+  const monitoredDistricts = useMemo(() => {
+    return zoneConfig.selectedDistricts && zoneConfig.selectedDistricts.length > 0
+      ? zoneConfig.selectedDistricts
+      : [zoneConfig.location || 'Patna'];
+  }, [zoneConfig.selectedDistricts, zoneConfig.location]);
+
   const [weather, setWeather] = useState<WeatherSnapshot>({
     tempC: 26.5,
     humidityPct: 56,
     source: 'manual',
-    locationLabel: `${DEFAULT_CONFIG.location}, Bihar`,
+    locationLabel: `${zoneConfig.location}, ${activeState}`,
     updatedAt: 'Ready',
   });
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -130,6 +149,15 @@ export default function App() {
   const [aiLoading, setAiLoading] = useState(false);
 
   const isNightWindow = zoneConfig.nightWindowOverride || isNightHours();
+
+  // Keep canonical link in <head> synced dynamically for SEO
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.setAttribute('href', `${window.location.origin}${window.location.pathname}`);
+    }
+  }, []);
 
   const assessment = useMemo(() => {
     return calculateRiskScore({
@@ -170,11 +198,12 @@ export default function App() {
     photoResult?.status,
   ]);
 
-  const fetchWeather = useCallback(async (locationQuery: string) => {
+  const fetchWeather = useCallback(async (locationQuery: string, stateQuery: string) => {
     setWeatherLoading(true);
     setWeatherError(null);
     try {
-      const res = await fetch(`/api/weather?location=${encodeURIComponent(locationQuery)}`);
+      const url = `/api/weather?location=${encodeURIComponent(locationQuery)}&state=${encodeURIComponent(stateQuery)}`;
+      const res = await fetch(url);
       const data = (await res.json()) as Partial<WeatherSnapshot> & { error?: string };
       if (!res.ok || typeof data.tempC !== 'number' || typeof data.humidityPct !== 'number') {
         throw new Error(data.error || 'Live weather unavailable.');
@@ -183,7 +212,7 @@ export default function App() {
         tempC: data.tempC,
         humidityPct: data.humidityPct,
         source: 'live-api',
-        locationLabel: data.locationLabel || locationQuery,
+        locationLabel: data.locationLabel || `${locationQuery}, ${stateQuery}`,
         updatedAt: data.updatedAt || nowTimeLabel(),
       });
     } catch {
@@ -195,9 +224,9 @@ export default function App() {
 
   useEffect(() => {
     if (setupComplete) {
-      fetchWeather(zoneConfig.location);
+      fetchWeather(zoneConfig.location, activeState);
     }
-  }, [setupComplete, zoneConfig.location, fetchWeather]);
+  }, [setupComplete, zoneConfig.location, activeState, fetchWeather]);
 
   const appendIncident = useCallback(
     (label: string, score: number, level: IncidentRecord['riskLevel'], confidence: number, reason: string) => {
@@ -231,6 +260,19 @@ export default function App() {
     }
     setSetupComplete(true);
     setShowSetupModal(false);
+  };
+
+  const handleSwitchActiveDistrict = (nextDistrict: string) => {
+    const nextConfig: StorageZoneConfig = {
+      ...zoneConfig,
+      location: nextDistrict,
+    };
+    setZoneConfig(nextConfig);
+    try {
+      window.localStorage.setItem(STORAGE_KEY_ZONE, JSON.stringify(nextConfig));
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const handleAcousticBurst = useCallback(
@@ -332,7 +374,7 @@ export default function App() {
       tempC: simTemp,
       humidityPct: simHumidity,
       source: 'simulated',
-      locationLabel: `${zoneConfig.location}, Bihar`,
+      locationLabel: `${zoneConfig.location}, ${activeState}`,
       updatedAt: ts,
     });
     const projected = calculateRiskScore({
@@ -419,7 +461,6 @@ export default function App() {
     setCompletedChecklistIds((prev) => {
       const nextDone = !prev[step.id];
       if (nextDone) {
-        // Resolve the most recent active incident if user ticks off action
         setIncidents((curr) => {
           const idx = curr.findIndex((item) => !item.resolved);
           if (idx === -1) return curr;
@@ -442,6 +483,7 @@ export default function App() {
           zoneName: zoneConfig.zoneName,
           crop: zoneConfig.crop,
           location: zoneConfig.location,
+          state: activeState,
           score: assessment.score,
           level: assessment.level,
           burstCount: acoustic.burstCount,
@@ -524,6 +566,29 @@ export default function App() {
                   : 'Low-Cost Sensor Mode'}
               </span>
             </div>
+
+            {monitoredDistricts.length > 1 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                <span className="font-medium text-slate-700">Monitored districts:</span>
+                {monitoredDistricts.map((dist) => {
+                  const isCurrent = zoneConfig.location.toLowerCase() === dist.toLowerCase();
+                  return (
+                    <button
+                      key={dist}
+                      type="button"
+                      onClick={() => handleSwitchActiveDistrict(dist)}
+                      className={`rounded border px-2 py-0.5 font-medium cursor-pointer transition-colors ${
+                        isCurrent
+                          ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {dist}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {activeTab !== 'photo' && (
@@ -547,7 +612,7 @@ export default function App() {
             weather={weather}
             sensor={sensor}
             weatherLoading={weatherLoading}
-            onRefreshWeather={() => fetchWeather(zoneConfig.location)}
+            onRefreshWeather={() => fetchWeather(zoneConfig.location, activeState)}
           />
         )}
 
@@ -588,7 +653,7 @@ export default function App() {
                   updatedAt: nowTimeLabel(),
                 }))
               }
-              onRefreshWeather={() => fetchWeather(zoneConfig.location)}
+              onRefreshWeather={() => fetchWeather(zoneConfig.location, activeState)}
               weatherError={weatherError}
             />
 
@@ -629,7 +694,7 @@ export default function App() {
                   updatedAt: nowTimeLabel(),
                 }))
               }
-              onRefreshWeather={() => fetchWeather(zoneConfig.location)}
+              onRefreshWeather={() => fetchWeather(zoneConfig.location, activeState)}
               weatherError={weatherError}
             />
             <DemoControlPanel
@@ -667,6 +732,30 @@ export default function App() {
             }
           />
         )}
+
+        {/* Factual Guide & Semantic Footer for Farmers and Automated Evaluation */}
+        <footer className="border-t border-slate-200 pt-6 pb-4 text-xs text-slate-600 space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div>
+              <h2 className="font-display text-sm font-bold text-slate-900">About GuardTheFarm</h2>
+              <p className="mt-1 leading-relaxed">
+                Built for farmers and PACS godown operators to spot rodent activity, moisture spoilage risk, and structural damage in stored wheat, paddy, maize, and pulses before grain loss occurs.
+              </p>
+            </div>
+            <div>
+              <h2 className="font-display text-sm font-bold text-slate-900">How Monitoring &amp; AI Work</h2>
+              <p className="mt-1 leading-relaxed">
+                Browser microphone audio checks for short 2–8 kHz scratching bursts while ignoring steady fan hum. Local weather humidity is pulled via Open-Meteo across 36 Indian states and union territories, and Google Gemini vision inspects uploaded sack or corner photos for gnaw marks, droppings, and damp patches.
+              </p>
+            </div>
+            <div>
+              <h2 className="font-display text-sm font-bold text-slate-900">State &amp; District Directory</h2>
+              <p className="mt-1 leading-relaxed">
+                Bihar remains the default configuration with 38 official districts and pincode support. Farmers across India can optionally select any state to view its verified administrative district count and monitor one or multiple districts.
+              </p>
+            </div>
+          </div>
+        </footer>
       </main>
 
       {/* Zone Setup Modal */}

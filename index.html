@@ -3,18 +3,81 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GuardTheFarm — Grain Storage Pest &amp; Spoilage Monitor</title>
-    <meta name="description" content="AI-powered grain storage and warehouse monitoring app for farmers to detect rodents, moisture spoilage, and structural damage." />
-    <meta property="og:title" content="GuardTheFarm — Grain Storage Pest &amp; Spoilage Monitor" />
-    <meta property="og:description" content="AI-powered grain storage and warehouse monitoring app for farmers to detect rodents, moisture spoilage, and structural damage." />
+    <title>GuardTheFarm — AI Grain Storage &amp; Pest Monitor</title>
+    <meta
+      name="description"
+      content="Protect stored grain from rodents and dampness using real-time acoustic alerts, local weather risk checks, and AI photo inspection."
+    />
+    <meta name="theme-color" content="#15803d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://guardthefarm.vercel.app/" />
+
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GuardTheFarm" />
+    <meta property="og:title" content="GuardTheFarm — AI Grain Storage &amp; Pest Monitor" />
+    <meta
+      property="og:description"
+      content="Protect stored grain from rodents and dampness using real-time acoustic alerts, local weather risk checks, and AI photo inspection."
+    />
+    <meta property="og:image" content="/og-storage.jpg" />
+    <meta property="og:image:alt" content="Indian farm grain storage room with stacked burlap sacks on wooden pallets" />
+
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GuardTheFarm — AI Grain Storage &amp; Pest Monitor" />
+    <meta
+      name="twitter:description"
+      content="Protect stored grain from rodents and dampness using real-time acoustic alerts, local weather risk checks, and AI photo inspection."
+    />
+    <meta name="twitter:image" content="/og-storage.jpg" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "GuardTheFarm",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "All",
+        "inLanguage": "en",
+        "description": "AI-assisted grain storage and warehouse monitoring application for farmers to detect rodent activity, high-humidity spoilage risk, and structural sack damage.",
+        "featureList": [
+          "Browser microphone Night Acoustic Burst Detector (2–8 kHz spike analysis)",
+          "Crop-aware weather and humidity spoilage risk tracking across Indian states and districts",
+          "Multimodal AI photo inspection for grain sacks, rodent droppings, and wall dampness",
+          "Plain-English low-cost preventive action checklists and en-IN voice readout"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        }
+      }
+    </script>
   </head>
   <body class="bg-[#F8FAFC] text-slate-900 antialiased">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 780px; margin: 2rem auto; padding: 1.5rem; font-family: sans-serif; line-height: 1.6;">
+        <h1>GuardTheFarm — AI Grain Storage &amp; Pest Monitor</h1>
+        <p>
+          GuardTheFarm helps farmers and PACS godown operators inspect stored grain rooms for rodent activity,
+          moisture spoilage risk, and structural damage using simple tools.
+        </p>
+        <h2>Key Capabilities</h2>
+        <ul>
+          <li><strong>Storage Zone Setup:</strong> Choose your crop (Wheat, Paddy, Maize, Pulses) and select your Indian state and one or multiple districts (defaulting to Bihar) or pincode.</li>
+          <li><strong>Night Acoustic Burst Detector:</strong> Uses the device microphone to flag sudden high-frequency scratching or squeaking bursts while ignoring steady fan hum.</li>
+          <li><strong>Weather &amp; Spoilage Risk Checker:</strong> Pulls local temperature and humidity via Open-Meteo to warn when moisture favours mold and insects.</li>
+          <li><strong>AI Photo Check &amp; Plain-English Summaries:</strong> Analyzes photos of grain sacks and room corners for gnaw marks, droppings, and damp walls, and suggests low-cost preventive fixes.</li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

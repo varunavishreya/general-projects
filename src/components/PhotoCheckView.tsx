@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, OctagonAlert, ShieldCheck, Upload } from 'lucide-react';
 import type { CropType, PhotoInspectionResult } from '../types';
+import { compressImageForUpload } from '../utils/imageCompress';
 
 interface PhotoCheckViewProps {
   crop: CropType;
@@ -14,13 +15,13 @@ const SAMPLE_CARDS = [
     id: 'damaged-corner',
     title: 'Sample: Chewed Sack & Damp Wall',
     subtitle: 'Test how GuardTheFarm flags gnaw marks, droppings & dampness',
-    imageUrl: '/src/assets/images/sample_damaged_corner_1796450857853.jpg',
+    imageUrl: '/samples/damaged-corner.jpg',
   },
   {
     id: 'clean-sack',
     title: 'Sample: Dry Sacks on Wooden Pallet',
     subtitle: 'Test a clean, well-ventilated storage stack',
-    imageUrl: '/src/assets/images/sample_clean_sack_1796450857209.jpg',
+    imageUrl: '/samples/clean-sack.jpg',
   },
 ];
 
@@ -71,21 +72,25 @@ export const PhotoCheckView: React.FC<PhotoCheckViewProps> = ({
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      if (!dataUrl) return;
-      runInspection({
-        imageBase64: dataUrl,
-        mimeType: file.type || 'image/jpeg',
-        previewSrc: dataUrl,
+    setError(null);
+    try {
+      const compressed = await compressImageForUpload(file);
+      await runInspection({
+        imageBase64: compressed.dataUrl,
+        mimeType: compressed.mimeType,
+        previewSrc: compressed.dataUrl,
       });
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not prepare image for upload.');
+    } finally {
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   return (
@@ -97,7 +102,7 @@ export const PhotoCheckView: React.FC<PhotoCheckViewProps> = ({
               Photo Check for Sacks &amp; Corners
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Take or upload a photo of a grain bag or wall corner to detect gnaw marks, droppings, or damp patches.
+              Take or upload a photo of a grain bag or wall corner to detect gnaw marks, droppings, or damp patches. Photos are automatically resized for fast upload.
             </p>
           </div>
 

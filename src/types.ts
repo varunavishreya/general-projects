@@ -9,9 +9,25 @@ export type ActiveTab = 'overview' | 'acoustic' | 'photo' | 'history';
 export interface StorageZoneConfig {
   zoneName: string;
   crop: CropType;
+  state?: string;
   location: string;
+  selectedDistricts?: string[];
   mode: MonitoringMode;
   nightWindowOverride: boolean;
+}
+
+export interface IndianStateSummary {
+  name: string;
+  code: string;
+  districtCount: number;
+}
+
+export interface StateDistrictsData {
+  state: string;
+  code: string;
+  totalDistricts: number;
+  districts: string[];
+  source: string;
 }
 
 export interface WeatherSnapshot {
