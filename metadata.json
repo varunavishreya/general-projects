@@ -1,0 +1,6 @@
+{
+  "name": "GuardTheFarm",
+  "description": "AI-powered grain storage and warehouse monitoring app for farmers to detect rodents, moisture spoilage, and structural damage.",
+  "requestFramePermissions": ["microphone", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
